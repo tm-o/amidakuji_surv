@@ -74,8 +74,8 @@ def process():
     target_str = str(data.get("target_str", "")).strip()
     allow_loop = data.get("allow_loop", True) # 今後フォームから受ける用（デフォルトはTrue）
 
-    if not target_str or len(target_str) < 2 or len(target_str) > 7:
-        return jsonify({"status": "error", "message": "2桁〜7桁の数字列を指定してください。"}), 400
+    if not target_str or len(target_str) < 2 or len(target_str) > 15:
+        return jsonify({"status": "error", "message": "2桁〜15桁の数字列を指定してください。"}), 400
 
     paths, dist, err_msg = calculate_all_paths_dynamic(target_str, allow_loop)
     if err_msg:
