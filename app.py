@@ -71,6 +71,15 @@ def calculate_all_paths_dynamic(target_str, allow_loop=True):
 @app.route('/calculate', methods=['POST'])
 def process():
     data = request.get_json() or {}
+
+    target_str = str(data.get("target_str", "")).strip()
+    allow_loop = data.get("allow_loop", True)
+
+    print("=== REQUEST ===", flush=True)
+    print(f"target_str: {target_str}", flush=True)
+    print(f"allow_loop: {allow_loop}", flush=True)
+    
+    data = request.get_json() or {}
     target_str = str(data.get("target_str", "")).strip()
     allow_loop = data.get("allow_loop", True) # 今後フォームから受ける用（デフォルトはTrue）
 
