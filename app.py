@@ -7,6 +7,7 @@ from collections import deque
 from flask import Flask, request, jsonify, Response, stream_with_context
 
 app = Flask(__name__)
+MAX_FILE_BYTES = 18 * 1024 * 1024
 
 
 # ==================================================
@@ -371,10 +372,21 @@ def process():
         "==================================================\n"
     )
 
-    # テキストを順次生成
-    def text_chunks():
+        # ==================================================
+    # 上限付きテキスト生成
+    # ==================================================
 
-        yield header.encode("utf-8")
+    stats = {
+        "included_count": 0,
+        "file_bytes": 0,
+        "truncated": False
+    }
+
+    def text_chunks():
+        header_bytes = header.encode("utf-8")
+
+        stats["file_bytes"] = len(header_bytes)
+        yield header_bytes
 
         paths = generate_all_paths(
             start,
@@ -387,12 +399,23 @@ def process():
         )
 
         for i, path in enumerate(paths, 1):
+            line = f"[{i}] {path}\n".encode("utf-8")
 
-            yield f"[{i}] {path}\n".encode("utf-8")
+            # 上限を超えるなら、次の経路から出力しない
+            if stats["file_bytes"] + len(line) > MAX_FILE_BYTES:
+                stats["truncated"] = True
+                break
 
-    # JSON形式のBase64ストリーミング
+            stats["file_bytes"] += len(line)
+            stats["included_count"] += 1
+
+            yield line
+
+    # ==================================================
+    # Base64 JSONレスポンス
+    # ==================================================
+
     def response_generator():
-
         yield (
             '{"status":"success",'
             f'"filename":"{filename}",'
@@ -403,7 +426,14 @@ def process():
 
         yield from encode_base64_stream(text_chunks())
 
-        yield b'"}'
+        # ファイル生成完了後に統計情報を追加
+        yield (
+            '",'
+            f'"included_count":{stats["included_count"]},'
+            f'"file_bytes":{stats["file_bytes"]},'
+            f'"truncated":{str(stats["truncated"]).lower()}'
+            '}'
+        ).encode("utf-8")
 
     return Response(
         stream_with_context(response_generator()),
