@@ -142,7 +142,7 @@ def calculate_path_counts(
 
             if (
                 dist_target.get(nxt) == dt - 1
-                and dist_start.get(nxt) == ds - 1
+                and dist_start.get(nxt) == ds + 1
             ):
                 total += ways.get(nxt, 0)
 
